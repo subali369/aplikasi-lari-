@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>🏃 RunTrack Pro - Dashboard</title>
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: #080e16;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .app-container {
+            max-width: 480px;
+            width: 100%;
+            background: linear-gradient(170deg, #0f1a26 0%, #0a121c 100%);
+            border-radius: 32px;
+            padding: 20px 18px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            color: #e8edf2;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Background glow effect */
+        .app-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 70% 10%, rgba(0, 180, 216, 0.08) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        /* ====== HEADER ====== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-left .logo {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #00d4ff, #7b2ffc);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: #fff;
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.25);
+        }
+
+        .header-left h1 {
+            font-size: 18px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 40%, #7fc9ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .header-left h1 small {
+            font-size: 10px;
+            font-weight: 400;
+            -webkit-text-fill-color: #6a8fa0;
+            display: block;
+            letter-spacing: 0.3px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-right .date-badge {
+            background: rgba(30, 51, 69, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #b0d4f0;
+            border: 1px solid rgba(42, 64, 82, 0.5);
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .header-right .date-badge span {
+            display: block;
+            font-size: 9px;
+            font-weight: 400;
+            color: #6a8fa0;
+        }
+
+        /* ====== GPS STATUS CARD ====== */
+        .gps-card {
+            background: linear-gradient(145deg, #14222e, #0e1922);
+            border-radius: 20px;
+            padding: 14px 18px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(42, 64, 82, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1;
+            transition: all 0.3s ease;
+        }
+
+        .gps-card .left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .gps-card .gps-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .gps-card .gps-icon.inactive {
+            background: rgba(106, 143, 160, 0.2);
+            color: #6a8fa0;
+        }
+
+        .gps-card .gps-icon.searching {
+            background: rgba(249, 168, 37, 0.2);
+            color: #f9a825;
+            animation: pulse-glow 1.2s infinite;
+        }
+
+        .gps-card .gps-icon.active {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+        }
+
+        .gps-card .gps-icon.error {
+            background: rgba(244, 67, 54, 0.2);
+            color: #f44336;
+        }
+
+        @keyframes pulse-glow {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(249, 168, 37, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 0 12px rgba(249, 168, 37, 0);
+            }
+        }
+
+        .gps-card .gps-info .status-label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .gps-card .gps-info .status-detail {
+            font-size: 11px;
+            color: #6a8fa0;
+        }
+
+        .gps-card .gps-btn {
+            background: linear-gradient(135deg, #00b4d8, #008bb0);
+            border: none;
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            box-shadow: 0 4px 16px rgba(0, 180, 216, 0.25);
+        }
+
+        .gps-card .gps-btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 6px 24px rgba(0, 180, 216, 0.35);
+        }
+
+        .gps-card .gps-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .gps-card .gps-btn.success {
+            background: linear-gradient(135deg, #4caf50, #388e3c);
+            box-shadow: 0 4px 16px rgba(76, 175, 80, 0.25);
+        }
+
+        .gps-card .gps-btn .spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ====== DASHBOARD STATS ====== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, #14222e, #0e1922);
+            border-radius: 16px;
+            padding: 12px 8px;
+            text-align: center;
+            border: 1px solid rgba(42, 64, 82, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: rgba(0, 212, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .stat-card .icon {
+            font-size: 16px;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .stat-card .icon.blue {
+            color: #00d4ff;
+        }
+        .stat-card .icon.green {
+            color: #4caf50;
+        }
+        .stat-card .icon.orange {
+            color: #f9a825;
+        }
+        .stat-card .icon.pink {
+            color: #ff6b8a;
+        }
+        .stat-card .icon.purple {
+            color: #7b2ffc;
+        }
+
+        .stat-card .value {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .stat-card .value.blue {
+            color: #00d4ff;
+        }
+        .stat-card .value.green {
+            color: #4caf50;
+        }
+        .stat-card .value.orange {
+            color: #f9a825;
+        }
+        .stat-card .value.pink {
+            color: #ff6b8a;
+        }
+        .stat-card .value.purple {
+            color: #7b2ffc;
+        }
+
+        .stat-card .label {
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #6a8fa0;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* ====== MAP + COMPASS ROW ====== */
+        .top-row {
+            display: grid;
+            grid-template-columns: 1fr 110px;
+            gap: 10px;
+            margin-bottom: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .map-wrapper {
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid #1e3345;
+            background: #0b141c;
+            height: 280px;
+            position: relative;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            background: #0b141c;
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(12px);
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+
+        .map-overlay .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .map-overlay .dot.active {
+            background: #ff3b30;
+            animation: blink 1s infinite;
+        }
+        .map-overlay .dot.inactive {
+            background: #6a8fa0;
+        }
+
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.2;
+            }
+        }
+
+        /* ====== COMPASS ====== */
+        .compass-card {
+            background: linear-gradient(145deg, #14222e, #0e1922);
+            border-radius: 20px;
+            border: 1px solid rgba(42, 64, 82, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 6px;
+            gap: 4px;
+        }
+
+        .compass-ring {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 40%, #1c2e3d, #0a121c 75%);
+            border: 2px solid rgba(42, 64, 82, 0.6);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .compass-ring .cardinal {
+            position: absolute;
+            font-size: 8px;
+            font-weight: 700;
+            color: #6a8fa0;
+            letter-spacing: 0.5px;
+        }
+        .compass-ring .n {
+            top: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff6b6b;
+            font-size: 10px;
+        }
+        .compass-ring .s {
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .compass-ring .e {
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .compass-ring .w {
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .compass-needle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 3px;
+            height: 30px;
+            background: linear-gradient(to bottom, #ff3b30 0%, #ff3b30 48%, #4a6a80 52%, #4a6a80 100%);
+            transform-origin: 50% 100%;
+            transform: translate(-50%, -100%) rotate(0deg);
+            border-radius: 4px;
+            transition: transform 0.15s ease-out;
+        }
+
+        .compass-dot-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 7px;
+            height: 7px;
+            background: #00d4ff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.7);
+        }
+
+        .compass-heading {
+            font-size: 14px;
+            font-weight: 800;
+            color: #00d4ff;
+            letter-spacing: -0.5px;
+        }
+
+        .compass-label {
+            font-size: 8px;
+            color: #6a8fa0;
+            text-align: center;
+            line-height: 1.2;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .compass-enable-btn {
+            font-size: 9px;
+            background: rgba(30, 51, 69, 0.6);
+            color: #b0d4f0;
+            border: 1px solid rgba(42, 64, 82, 0.4);
+            border-radius: 20px;
+            padding: 3px 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .compass-enable-btn:hover {
+            background: rgba(0, 180, 216, 0.2);
+            border-color: #00b4d8;
+        }
+
+        /* ====== BUTTONS ====== */
+        .track-control {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+        }
+
+        .track-control button {
+            flex: 1;
+            min-width: 48px;
+            padding: 11px 6px;
+            border: none;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 11px;
+            background: rgba(30, 51, 69, 0.6);
+            color: #b0d4f0;
+            border: 1px solid rgba(42, 64, 82, 0.3);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            backdrop-filter: blur(4px);
+        }
+
+        .track-control button:hover:not(:disabled) {
+            background: rgba(42, 74, 98, 0.8);
+            color: #fff;
+            transform: translateY(-1px);
+            border-color: rgba(42, 74, 98, 0.6);
+        }
+
+        .track-control button.record-on {
+            background: linear-gradient(135deg, #ff3b30, #d32f2f);
+            color: #fff;
+            border-color: #ff6b6b;
+            animation: pulse-btn 1.5s infinite;
+            box-shadow: 0 4px 20px rgba(255, 59, 48, 0.25);
+        }
+
+        .track-control button.selfie-btn {
+            background: linear-gradient(135deg, #7b2ffc, #5c1a9e);
+            color: #fff;
+            border-color: #9a5bff;
+            box-shadow: 0 4px 20px rgba(123, 47, 252, 0.2);
+        }
+
+        .track-control button.selfie-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #9048ff, #7b2ffc);
+            transform: translateY(-1px);
+        }
+
+        .track-control button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .track-control button i {
+            font-size: 12px;
+        }
+
+        @keyframes pulse-btn {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(255, 59, 48, 0);
+            }
+        }
+
+        /* ====== SAVE ROUTE ====== */
+        .save-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .save-row input[type="text"] {
+            flex: 1;
+            background: rgba(20, 34, 46, 0.6);
+            border: 1px solid rgba(42, 64, 82, 0.3);
+            color: #e8edf2;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-size: 12px;
+            outline: none;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .save-row input[type="text"]:focus {
+            border-color: #00b4d8;
+            box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.1);
+        }
+
+        .save-row input[type="text"]::placeholder {
+            color: #4a6a80;
+        }
+
+        .save-row button {
+            background: linear-gradient(135deg, #00b4d8, #008bb0);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            box-shadow: 0 4px 16px rgba(0, 180, 216, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .save-row button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0, 180, 216, 0.3);
+        }
+
+        .save-row button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* ====== TRACK LIST ====== */
+        .track-list {
+            background: rgba(20, 34, 46, 0.6);
+            backdrop-filter: blur(8px);
+            border-radius: 18px;
+            padding: 12px 14px;
+            border: 1px solid rgba(42, 64, 82, 0.2);
+            max-height: 110px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .track-list .title {
+            font-size: 10px;
+            color: #6a8fa0;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .track-list .title .count {
+            color: #7fc9ff;
+            font-weight: 800;
+        }
+
+        .track-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(26, 42, 58, 0.4);
+            font-size: 11px;
+            gap: 8px;
+        }
+
+        .track-item:last-child {
+            border-bottom: none;
+        }
+
+        .track-item .coord {
+            color: #7fc9ff;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .track-item .coord .num {
+            color: #6a8fa0;
+            font-weight: 400;
+            font-size: 9px;
+        }
+
+        .track-item .time {
+            color: #6a8fa0;
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .track-item img.thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            object-fit: cover;
+            border: 1px solid rgba(42, 64, 82, 0.3);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .track-item img.thumb:hover {
+            transform: scale(1.1);
+            border-color: #00d4ff;
+        }
+
+        .track-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .track-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .track-list::-webkit-scrollbar-thumb {
+            background: rgba(42, 74, 98, 0.5);
+            border-radius: 10px;
+        }
+
+        /* ====== SAVED ROUTES ====== */
+        .saved-routes {
+            background: rgba(20, 34, 46, 0.6);
+            backdrop-filter: blur(8px);
+            border-radius: 18px;
+            padding: 12px 14px;
+            border: 1px solid rgba(42, 64, 82, 0.2);
+            margin-bottom: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .saved-routes .title {
+            font-size: 10px;
+            color: #6a8fa0;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .saved-routes .title .io-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .saved-routes .title button {
+            font-size: 9px;
+            background: rgba(30, 51, 69, 0.6);
+            color: #b0d4f0;
+            border: 1px solid rgba(42, 64, 82, 0.3);
+            border-radius: 20px;
+            padding: 3px 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+        }
+
+        .saved-routes .title button:hover {
+            background: rgba(42, 74, 98, 0.8);
+            color: #fff;
+        }
+
+        .saved-route-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(26, 42, 58, 0.3);
+            font-size: 12px;
+        }
+
+        .saved-route-item:last-child {
+            border-bottom: none;
+        }
+
+        .saved-route-item .name {
+            font-weight: 600;
+            color: #e8edf2;
+            font-size: 12px;
+        }
+
+        .saved-route-item .meta {
+            font-size: 9px;
+            color: #6a8fa0;
+        }
+
+        .saved-route-item .actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .saved-route-item .actions button {
+            font-size: 9px;
+            border: none;
+            border-radius: 20px;
+            padding: 3px 8px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+
+        .btn-load {
+            background: rgba(30, 51, 69, 0.6);
+            color: #7fc9ff;
+        }
+
+        .btn-load:hover {
+            background: rgba(0, 180, 216, 0.2);
+            color: #00d4ff;
+        }
+
+        .btn-delete {
+            background: rgba(51, 26, 26, 0.6);
+            color: #ff8080;
+        }
+
+        .btn-delete:hover {
+            background: rgba(244, 67, 54, 0.2);
+            color: #ff6b6b;
+        }
+
+        .empty-note {
+            color: #4a6a80;
+            font-size: 11px;
+            padding: 4px 0;
+        }
+
+        /* ====== NOTIFICATION ====== */
+        .notification {
+            padding: 8px 14px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            text-align: center;
+            background: rgba(30, 51, 69, 0.6);
+            backdrop-filter: blur(8px);
+            border-left: 4px solid #f9a825;
+            position: relative;
+            z-index: 1;
+            font-weight: 500;
+        }
+
+        .notification.success {
+            border-left-color: #4caf50;
+            background: rgba(76, 175, 80, 0.08);
+        }
+
+        .notification.error {
+            border-left-color: #f44336;
+            background: rgba(244, 67, 54, 0.08);
+        }
+
+        .notification.info {
+            border-left-color: #00b4d8;
+            background: rgba(0, 180, 216, 0.08);
+        }
+
+        /* ====== SELFIE PREVIEW ====== */
+        .selfie-preview-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(20px);
+            z-index: 5000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .selfie-preview-overlay.show {
+            display: flex;
+        }
+
+        .selfie-preview-overlay img {
+            max-width: 90%;
+            max-height: 80%;
+            border-radius: 16px;
+            border: 2px solid rgba(42, 64, 82, 0.4);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8);
+        }
+
+        .selfie-preview-overlay .close-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: rgba(30, 51, 69, 0.8);
+            color: #fff;
+            border: 1px solid rgba(42, 64, 82, 0.3);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .selfie-preview-overlay .close-btn:hover {
+            background: rgba(244, 67, 54, 0.3);
+            transform: rotate(90deg);
+        }
+
+        /* ====== RESPONSIVE ====== */
+        @media (max-width: 400px) {
+            .app-container {
+                padding: 14px 12px;
+                border-radius: 24px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+
+            .stat-card .value {
+                font-size: 17px;
+            }
+
+            .top-row {
+                grid-template-columns: 1fr;
+            }
+
+            .compass-card {
+                flex-direction: row;
+                padding: 10px 14px;
+                gap: 12px;
+            }
+
+            .compass-ring {
+                width: 64px;
+                height: 64px;
+            }
+
+            .compass-needle {
+                height: 24px;
+                width: 2.5px;
+            }
+
+            .compass-dot-center {
+                width: 6px;
+                height: 6px;
+            }
+
+            .compass-heading {
+                font-size: 12px;
+            }
+
+            .map-wrapper {
+                height: 220px;
+            }
+
+            .header-left h1 {
+                font-size: 15px;
+            }
+
+            .gps-card {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .gps-card .gps-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .track-control button {
+                font-size: 9px;
+                padding: 8px 4px;
+                min-width: 40px;
+            }
+
+            .stat-card .value {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- ====== HEADER ====== -->
+        <div class="header">
+            <div class="header-left">
+                <div class="logo"><i class="fas fa-running"></i></div>
+                <div>
+                    <h1>RunTrack <small>GPS Tracker Pro</small></h1>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="date-badge" id="dateDisplay">
+                    <span id="dayName">Senin</span>
+                    <span id="fullDate">01 Jan 2026</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== GPS CARD ====== -->
+        <div class="gps-card">
+            <div class="left">
+                <div class="gps-icon inactive" id="gpsIcon">
+                    <i class="fas fa-satellite-dish"></i>
+                </div>
+                <div class="gps-info">
+                    <div class="status-label" id="statusLabel">GPS: Belum aktif</div>
+                    <div class="status-detail" id="statusDetail">Tekan tombol untuk mengaktifkan</div>
+                </div>
+            </div>
+            <button class="gps-btn" id="gpsBtn">
+                <i class="fas fa-satellite-dish"></i> Aktifkan GPS
+            </button>
+        </div>
+
+        <!-- ====== STATS GRID ====== -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="icon green"><i class="fas fa-route"></i></span>
+                <div class="value green" id="statDistance">0 km</div>
+                <div class="label">Jarak</div>
+            </div>
+            <div class="stat-card">
+                <span class="icon orange"><i class="fas fa-clock"></i></span>
+                <div class="value orange" id="statTime">0:00</div>
+                <div class="label">Waktu</div>
+            </div>
+            <div class="stat-card">
+                <span class="icon pink"><i class="fas fa-gauge-high"></i></span>
+                <div class="value pink" id="statSpeed">0 km/h</div>
+                <div class="label">Kecepatan</div>
+            </div>
+            <div class="stat-card">
+                <span class="icon purple"><i class="fas fa-fire"></i></span>
+                <div class="value purple" id="statCalories">0 kcal</div>
+                <div class="label">Kalori</div>
+            </div>
+        </div>
+
+        <!-- ====== NOTIFICATION ====== -->
+        <div class="notification info" id="notification">
+            📡 Tekan "Aktifkan GPS" untuk memulai tracking
+        </div>
+
+        <!-- ====== MAP + COMPASS ====== -->
+        <div class="top-row">
+            <div class="map-wrapper">
+                <div id="map"></div>
+                <div class="map-overlay" id="mapOverlay">
+                    <span class="dot inactive" id="recordingDot"></span>
+                    <span id="recordingLabel">Berhenti</span>
+                    <span style="color:#7fc9ff;margin-left:4px;" id="pointCount">0</span>
+                </div>
+            </div>
+            <div class="compass-card">
+                <div class="compass-ring" id="compassRing">
+                    <span class="cardinal n">U</span>
+                    <span class="cardinal e">T</span>
+                    <span class="cardinal s">S</span>
+                    <span class="cardinal w">B</span>
+                    <div class="compass-needle" id="compassNeedle"></div>
+                    <div class="compass-dot-center"></div>
+                </div>
+                <div>
+                    <div class="compass-heading" id="compassHeading">--°</div>
+                    <div class="compass-label" id="compassLabelText">Kompas</div>
+                    <button class="compass-enable-btn" id="compassEnableBtn">Aktifkan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== BUTTONS ====== -->
+        <div class="track-control">
+            <button id="recordBtn" disabled><i class="fas fa-play"></i> Rekam</button>
+            <button id="stopBtn" disabled><i class="fas fa-stop"></i> Berhenti</button>
+            <button id="clearBtn"><i class="fas fa-eraser"></i> Hapus</button>
+            <button id="locateBtn"><i class="fas fa-location-dot"></i> Lokasi</button>
+        </div>
+        <div class="track-control">
+            <button id="selfieBtn" class="selfie-btn" disabled>
+                <i class="fas fa-camera"></i> Selfie Patokan
+            </button>
+        </div>
+        <input type="file" id="selfieInput" accept="image/*" capture="user" style="display:none;">
+
+        <!-- ====== SAVE ROUTE ====== -->
+        <div class="save-row">
+            <input type="text" id="routeName" placeholder="Nama rute, mis. Lari Pagi Taman" />
+            <button id="saveRouteBtn"><i class="fas fa-floppy-disk"></i> Simpan</button>
+        </div>
+
+        <!-- ====== TRACK LIST ====== -->
+        <div class="track-list">
+            <div class="title">
+                <span>📌 Titik Tracking</span>
+                <span class="count" id="totalPoints">0</span>
+            </div>
+            <div id="trackItems">
+                <div class="empty-note">Aktifkan GPS & mulai rekam</div>
+            </div>
+        </div>
+
+        <!-- ====== SAVED ROUTES ====== -->
+        <div class="saved-routes">
+            <div class="title">
+                <span>💾 Rute Tersimpan</span>
+                <div class="io-btns">
+                    <button id="exportBtn"><i class="fas fa-file-export"></i> Ekspor</button>
+                    <button id="importBtn"><i class="fas fa-file-import"></i> Impor</button>
+                </div>
+            </div>
+            <input type="file" id="importInput" accept="application/json" style="display:none;">
+            <div id="savedRouteItems">
+                <div class="empty-note">Belum ada rute tersimpan.</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Selfie preview modal -->
+    <div class="selfie-preview-overlay" id="selfiePreviewOverlay">
+        <button class="close-btn" id="selfiePreviewClose"><i class="fas fa-xmark"></i></button>
+        <img id="selfiePreviewImg" src="" alt="Selfie patokan rute">
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. PETA
+        // ============================================================
+        let defaultLat = -6.200000;
+        let defaultLng = 106.816666;
+        let gpsReady = false;
+        let gpsWatchId = null;
+
+        const map = L.map('map', { center: [defaultLat, defaultLng], zoom: 15, zoomControl: true });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            maxZoom: 19
+        }).addTo(map);
+        setTimeout(() => map.invalidateSize(), 500);
+
+        // ============================================================
+        // 2. VARIABEL
+        // ============================================================
+        let trackMarkers = [];
+        let trackPolyline = null;
+        let trackLatLngs = [];
+        let isRecording = false;
+        let lastPosition = null;
+        let pointCounter = 0;
+        let currentLocationMarker = null;
+        let totalDistance = 0;
+        let startTime = null;
+        let timerInterval = null;
+        let lastKnownPosition = null;
+        let savedRoutes = [];
+
+        // ============================================================
+        // 3. DATE
+        // ============================================================
+        function updateDateTime() {
+            const now = new Date();
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            document.getElementById('dayName').textContent = days[now.getDay()];
+            document.getElementById('fullDate').textContent =
+                `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+        }
+        updateDateTime();
+        setInterval(updateDateTime, 60000);
+
+        // ============================================================
+        // 4. GPS
+        // ============================================================
+        function updateGpsStatus(status, message, detail = '') {
+            const icon = document.getElementById('gpsIcon');
+            const label = document.getElementById('statusLabel');
+            const detailEl = document.getElementById('statusDetail');
+            const btn = document.getElementById('gpsBtn');
+            const notif = document.getElementById('notification');
+
+            icon.className = 'gps-icon ' + status;
+            label.textContent = message;
+            detailEl.textContent = detail;
+
+            if (status === 'active') {
+                gpsReady = true;
+                btn.className = 'gps-btn success';
+                btn.innerHTML = '<i class="fas fa-check"></i> GPS Aktif';
+                btn.disabled = true;
+                document.getElementById('recordBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('selfieBtn').disabled = false;
+                notif.className = 'notification success';
+                notif.textContent = '✅ GPS aktif! Tekan Rekam untuk mulai tracking.';
+            } else if (status === 'searching') {
+                btn.className = 'gps-btn';
+                btn.innerHTML = '<i class="fas fa-spinner spinner"></i> Mencari...';
+                btn.disabled = true;
+                document.getElementById('recordBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = true;
+                document.getElementById('selfieBtn').disabled = true;
+                gpsReady = false;
+                notif.className = 'notification info';
+                notif.textContent = '🔄 Mencari sinyal GPS...';
+            } else if (status === 'error') {
+                btn.className = 'gps-btn';
+                btn.innerHTML = '<i class="fas fa-satellite-dish"></i> Coba Lagi';
+                btn.disabled = false;
+                document.getElementById('recordBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = true;
+                document.getElementById('selfieBtn').disabled = true;
+                gpsReady = false;
+                notif.className = 'notification error';
+                notif.textContent = '❌ ' + message;
+            } else {
+                btn.className = 'gps-btn';
+                btn.innerHTML = '<i class="fas fa-satellite-dish"></i> Aktifkan GPS';
+                btn.disabled = false;
+                document.getElementById('recordBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = true;
+                document.getElementById('selfieBtn').disabled = true;
+                gpsReady = false;
+                notif.className = 'notification info';
+                notif.textContent = '📡 Tekan "Aktifkan GPS" untuk memulai';
+            }
+        }
+
+        function activateGps() {
+            if (!navigator.geolocation) {
+                updateGpsStatus('error', 'Browser tidak mendukung GPS');
+                return;
+            }
+
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'geolocation' })
+                    .then(function(result) {
+                        if (result.state === 'denied') {
+                            updateGpsStatus('error', 'Izin ditolak! Buka pengaturan browser');
+                            return;
+                        }
+                        findLocation();
+                    })
+                    .catch(function() { findLocation(); });
+            } else {
+                findLocation();
+            }
+        }
+
+        function findLocation() {
+            updateGpsStatus('searching', 'Mencari sinyal...', 'Pastikan GPS HP menyala');
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    lastKnownPosition = { lat, lng };
+
+                    defaultLat = lat;
+                    defaultLng = lng;
+                    map.setView([lat, lng], 16);
+
+                    if (currentLocationMarker) map.removeLayer(currentLocationMarker);
+                    currentLocationMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'current-location',
+                            html: `<div style="width:18px;height:18px;background:#4285f4;border-radius:50%;border:3px solid #fff;box-shadow:0 0 30px rgba(66,133,244,0.8);"></div>`,
+                            iconSize: [18, 18], iconAnchor: [9, 9]
+                        })
+                    }).addTo(map);
+
+                    const acc = pos.coords.accuracy;
+                    updateGpsStatus('active', 'GPS Aktif ✅', `Akurasi ${Math.round(acc)}m`);
+                    startGpsWatch();
+                },
+                function(err) {
+                    let msg = '';
+                    switch (err.code) {
+                        case 1:
+                            msg = 'Izin ditolak! Buka pengaturan browser';
+                            break;
+                        case 2:
+                            msg = 'Sinyal lemah. Coba di luar ruangan';
+                            break;
+                        case 3:
+                            msg = 'Waktu habis. Coba lagi';
+                            break;
+                        default:
+                            msg = err.message;
+                    }
+                    updateGpsStatus('error', msg);
+                }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+            );
+        }
+
+        function startGpsWatch() {
+            if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
+
+            gpsWatchId = navigator.geolocation.watchPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    lastKnownPosition = { lat, lng };
+
+                    if (currentLocationMarker) map.removeLayer(currentLocationMarker);
+                    currentLocationMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'current-location',
+                            html: `<div style="width:16px;height:16px;background:#4285f4;border-radius:50%;border:3px solid #fff;box-shadow:0 0 30px rgba(66,133,244,0.8);"></div>`,
+                            iconSize: [16, 16], iconAnchor: [8, 8]
+                        })
+                    }).addTo(map);
+
+                    if (isRecording) {
+                        if (lastPosition) {
+                            const dx = lat - lastPosition.lat;
+                            const dy = lng - lastPosition.lng;
+                            const dist = Math.sqrt(dx * dx + dy * dy) * 111000;
+                            if (dist > 5) {
+                                addTrackPoint(lat, lng, true);
+                                totalDistance += dist / 1000;
+                                lastPosition = { lat, lng };
+                                updateStats();
+                            }
+                        } else {
+                            addTrackPoint(lat, lng, true);
+                            lastPosition = { lat, lng };
+                            map.setView([lat, lng], 16);
+                            startTime = new Date();
+                            updateStats();
+                            if (timerInterval) clearInterval(timerInterval);
+                            timerInterval = setInterval(updateStats, 1000);
+                        }
+                    }
+                },
+                function(err) { console.warn('Watch error:', err); }, {
+                    enableHighAccuracy: true,
+                    timeout: 5000,
+                    maximumAge: 2000
+                }
+            );
+        }
+
+        document.getElementById('gpsBtn').addEventListener('click', activateGps);
+
+        // ============================================================
+        // 5. TAMBAH TITIK
+        // ============================================================
+        function addTrackPoint(lat, lng, fromGPS = false, selfie = null) {
+            pointCounter++;
+
+            const icon = selfie ?
+                L.divIcon({
+                    className: 'track-marker',
+                    html: `<div style="width:22px;height:22px;border-radius:50%;background:#7b2ffc;border:2px solid #fff;box-shadow:0 0 16px rgba(123,47,252,0.6);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;"><i class="fas fa-camera"></i></div>`,
+                    iconSize: [22, 22], iconAnchor: [11, 11]
+                }) :
+                L.divIcon({
+                    className: 'track-marker',
+                    html: `<div style="background:${fromGPS ? '#00d4ff' : '#ff9f43'};width:8px;height:8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 12px ${fromGPS ? 'rgba(0,212,255,0.6)' : 'rgba(255,159,67,0.6)'};"></div>`,
+                    iconSize: [8, 8], iconAnchor: [4, 4]
+                });
+
+            const marker = L.marker([lat, lng], { icon }).addTo(map);
+            if (selfie) marker.bindPopup(`<img src="${selfie}" style="width:140px;border-radius:8px;display:block;">`);
+
+            trackMarkers.push({ lat, lng, time: new Date().toISOString(), selfie: selfie || null, marker });
+            trackLatLngs.push([lat, lng]);
+
+            if (trackPolyline) map.removeLayer(trackPolyline);
+            trackPolyline = L.polyline(trackLatLngs, {
+                color: '#00d4ff',
+                weight: 4,
+                opacity: 0.85,
+                smoothFactor: 1
+            }).addTo(map);
+
+            updateTrackList();
+            updateUI();
+            if (fromGPS) map.panTo([lat, lng]);
+        }
+
+        // ============================================================
+        // 6. UPDATE UI
+        // ============================================================
+        function updateTrackList() {
+            const container = document.getElementById('trackItems');
+            const totalEl = document.getElementById('totalPoints');
+            const countEl = document.getElementById('pointCount');
+
+            totalEl.textContent = trackMarkers.length;
+            countEl.textContent = trackMarkers.length;
+
+            if (trackMarkers.length === 0) {
+                container.innerHTML = `<div class="empty-note">Aktifkan GPS & mulai rekam</div>`;
+                return;
+            }
+
+            let html = '';
+            const reversed = [...trackMarkers].reverse();
+            const limit = Math.min(reversed.length, 15);
+            for (let i = 0; i < limit; i++) {
+                const p = reversed[i];
+                const num = trackMarkers.length - i;
+                const time = new Date(p.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const thumb = p.selfie ?
+                    `<img class="thumb" src="${p.selfie}" data-idx="${trackMarkers.length - 1 - i}">` :
+                    '';
+                html += `<div class="track-item">
+                            <span class="coord">${thumb}<span class="num">#${num}</span> ${p.lat.toFixed(5)}</span>
+                            <span class="time">${time}</span>
+                        </div>`;
+            }
+            container.innerHTML = html;
+
+            container.querySelectorAll('img.thumb').forEach(img => {
+                img.addEventListener('click', function() {
+                    const idx = parseInt(this.dataset.idx, 10);
+                    if (trackMarkers[idx] && trackMarkers[idx].selfie) {
+                        showSelfiePreview(trackMarkers[idx].selfie);
+                    }
+                });
+            });
+        }
+
+        function updateUI() {
+            const dot = document.getElementById('recordingDot');
+            const label = document.getElementById('recordingLabel');
+
+            if (isRecording) {
+                dot.className = 'dot active';
+                label.textContent = 'Merekam';
+                document.getElementById('recordBtn').className = 'record-on';
+                document.getElementById('recordBtn').innerHTML = '<i class="fas fa-circle"></i> Merekam';
+            } else {
+                dot.className = 'dot inactive';
+                label.textContent = 'Berhenti';
+                document.getElementById('recordBtn').className = '';
+                document.getElementById('recordBtn').innerHTML = '<i class="fas fa-play"></i> Rekam';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('statDistance').textContent = totalDistance.toFixed(2) + ' km';
+            document.getElementById('statCalories').textContent = Math.round(totalDistance * 60) + ' kcal';
+
+            if (isRecording && startTime) {
+                const now = new Date();
+                const diff = Math.floor((now - startTime) / 1000);
+                const m = Math.floor(diff / 60);
+                const s = diff % 60;
+                document.getElementById('statTime').textContent = `${m}:${String(s).padStart(2, '0')}`;
+                const hours = diff / 3600;
+                const speed = hours > 0 ? totalDistance / hours : 0;
+                document.getElementById('statSpeed').textContent = speed.toFixed(1) + ' km/h';
+            }
+        }
+
+        // ============================================================
+        // 7. REKAM
+        // ============================================================
+        function startRecording() {
+            if (!gpsReady) {
+                setNotif('error', '⚠️ GPS belum aktif! Tunggu sebentar.');
+                return;
+            }
+            if (isRecording) return;
+
+            isRecording = true;
+            lastPosition = null;
+            startTime = new Date();
+            totalDistance = 0;
+            updateUI();
+            updateStats();
+            setNotif('info', '🔴 Merekam... Bergeraklah!');
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            if (timerInterval) { clearInterval(timerInterval);
+                timerInterval = null; }
+            updateUI();
+            updateStats();
+            setNotif('success', `⏹️ Berhenti. Total ${trackMarkers.length} titik`);
+        }
+
+        function setNotif(type, text) {
+            const n = document.getElementById('notification');
+            n.className = 'notification ' + type;
+            n.textContent = text;
+        }
+
+        // ============================================================
+        // 8. TOMBOL
+        // ============================================================
+        document.getElementById('recordBtn').addEventListener('click', startRecording);
+
+        document.getElementById('stopBtn').addEventListener('click', function() {
+            if (isRecording) stopRecording();
+            else setNotif('info', '⚠️ Perekaman tidak aktif');
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            if (isRecording) {
+                if (!confirm('Perekaman aktif. Hapus semua titik?')) return;
+                stopRecording();
+            }
+            trackMarkers.forEach(p => map.removeLayer(p.marker));
+            trackMarkers = [];
+            if (trackPolyline) { map.removeLayer(trackPolyline);
+                trackPolyline = null; }
+            trackLatLngs = [];
+            pointCounter = 0;
+            totalDistance = 0;
+            startTime = null;
+            updateTrackList();
+            updateUI();
+            updateStats();
+            setNotif('info', '🗑️ Semua titik dihapus');
+        });
+
+        document.getElementById('locateBtn').addEventListener('click', function() {
+            if (!navigator.geolocation) { setNotif('error', '❌ GPS tidak didukung'); return; }
+            setNotif('info', '🔄 Meminta lokasi...');
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    lastKnownPosition = { lat, lng };
+                    map.setView([lat, lng], 16);
+
+                    if (currentLocationMarker) map.removeLayer(currentLocationMarker);
+                    currentLocationMarker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'current-location',
+                            html: `<div style="width:18px;height:18px;background:#4285f4;border-radius:50%;border:3px solid #fff;box-shadow:0 0 30px rgba(66,133,244,0.8);"></div>`,
+                            iconSize: [18, 18], iconAnchor: [9, 9]
+                        })
+                    }).addTo(map);
+
+                    if (!isRecording && gpsReady) addTrackPoint(lat, lng, true);
+                    setNotif('success', '✅ Lokasi ditemukan!');
+                },
+                function(err) {
+                    let msg = err.code === 1 ? 'Izin ditolak! Buka pengaturan browser' : 'Gagal dapat lokasi';
+                    setNotif('error', '❌ ' + msg);
+                }, { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
+        map.on('click', function(e) {
+            if (!gpsReady) { setNotif('error', '⚠️ GPS belum aktif!'); return; }
+            if (!isRecording) addTrackPoint(e.latlng.lat, e.latlng.lng, false);
+            else if (confirm('Tambah titik manual di sini?')) addTrackPoint(e.latlng.lat, e.latlng.lng, false);
+        });
+
+        // ============================================================
+        // 9. SELFIE
+        // ============================================================
+        const selfieInput = document.getElementById('selfieInput');
+
+        document.getElementById('selfieBtn').addEventListener('click', function() {
+            if (!gpsReady) { setNotif('error', '⚠️ GPS belum aktif!'); return; }
+            selfieInput.click();
+        });
+
+        selfieInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const dataUrl = ev.target.result;
+                const pos = lastKnownPosition || { lat: defaultLat, lng: defaultLng };
+                addTrackPoint(pos.lat, pos.lng, true, dataUrl);
+                setNotif('success', '📸 Selfie patokan disimpan!');
+            };
+            reader.readAsDataURL(file);
+            selfieInput.value = '';
+        });
+
+        function showSelfiePreview(src) {
+            document.getElementById('selfiePreviewImg').src = src;
+            document.getElementById('selfiePreviewOverlay').classList.add('show');
+        }
+        document.getElementById('selfiePreviewClose').addEventListener('click', function() {
+            document.getElementById('selfiePreviewOverlay').classList.remove('show');
+        });
+        document.getElementById('selfiePreviewOverlay').addEventListener('click', function(e) {
+            if (e.target === this) this.classList.remove('show');
+        });
+
+        // ============================================================
+        // 10. KOMPAS
+        // ============================================================
+        const compassNeedle = document.getElementById('compassNeedle');
+        const compassHeadingEl = document.getElementById('compassHeading');
+        const compassLabelText = document.getElementById('compassLabelText');
+
+        function headingToLabel(h) {
+            const dirs = ['Utara', 'Timur Laut', 'Timur', 'Tenggara', 'Selatan', 'Barat Daya', 'Barat', 'Barat Laut'];
+            return dirs[Math.round(h / 45) % 8];
+        }
+
+        function handleOrientation(e) {
+            let heading;
+            if (typeof e.webkitCompassHeading === 'number') {
+                heading = e.webkitCompassHeading;
+            } else if (e.alpha !== null) {
+                heading = 360 - e.alpha;
+            } else {
+                return;
+            }
+            heading = (heading + 360) % 360;
+            compassNeedle.style.transform = `translate(-50%, -100%) rotate(${heading}deg)`;
+            compassHeadingEl.textContent = Math.round(heading) + '°';
+            compassLabelText.textContent = headingToLabel(heading);
+        }
+
+        document.getElementById('compassEnableBtn').addEventListener('click', function() {
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission ===
+                'function') {
+                DeviceOrientationEvent.requestPermission().then(function(state) {
+                    if (state === 'granted') {
+                        window.addEventListener('deviceorientation', handleOrientation, true);
+                        document.getElementById('compassEnableBtn').style.display = 'none';
+                        compassLabelText.textContent = 'Kompas aktif';
+                        setNotif('success', '🧭 Kompas aktif!');
+                    } else {
+                        setNotif('error', '⚠️ Izin kompas ditolak');
+                    }
+                });
+            } else if (typeof DeviceOrientationEvent !== 'undefined') {
+                window.addEventListener('deviceorientation', handleOrientation, true);
+                document.getElementById('compassEnableBtn').style.display = 'none';
+                compassLabelText.textContent = 'Kompas aktif';
+                setNotif('success', '🧭 Kompas aktif!');
+            } else {
+                setNotif('error', '⚠️ Perangkat tidak mendukung kompas');
+            }
+        });
+
+        // ============================================================
+        // 11. SAVE / EXPORT / IMPORT
+        // ============================================================
+        function renderSavedRoutes() {
+            const container = document.getElementById('savedRouteItems');
+            if (savedRoutes.length === 0) {
+                container.innerHTML = `<div class="empty-note">Belum ada rute tersimpan.</div>`;
+                return;
+            }
+            let html = '';
+            savedRoutes.forEach((r, idx) => {
+                const selfieCount = r.points ? r.points.filter(p => p.selfie).length : 0;
+                html += `<div class="saved-route-item">
+                            <div>
+                                <div class="name">${escapeHtml(r.name)}</div>
+                                <div class="meta">${r.points ? r.points.length : 0} titik · ${selfieCount} selfie · ${r.distance ? r.distance.toFixed(2) : 0} km</div>
+                            </div>
+                            <div class="actions">
+                                <button class="btn-load" data-idx="${idx}"><i class="fas fa-eye"></i></button>
+                                <button class="btn-delete" data-idx="${idx}"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>`;
+            });
+            container.innerHTML = html;
+
+            container.querySelectorAll('.btn-load').forEach(btn => {
+                btn.addEventListener('click', function() { loadSavedRoute(parseInt(this.dataset.idx, 10)); });
+            });
+            container.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const idx = parseInt(this.dataset.idx, 10);
+                    if (confirm(`Hapus rute "${savedRoutes[idx].name}"?`)) {
+                        savedRoutes.splice(idx, 1);
+                        renderSavedRoutes();
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str;
+            return d.innerHTML;
+        }
+
+        document.getElementById('saveRouteBtn').addEventListener('click', function() {
+            const nameInput = document.getElementById('routeName');
+            const name = nameInput.value.trim() || `Rute ${new Date().toLocaleString('id-ID')}`;
+            if (trackMarkers.length === 0) { setNotif('error', '⚠️ Belum ada titik untuk disimpan'); return; }
+
+            const route = {
+                name,
+                savedAt: new Date().toISOString(),
+                distance: totalDistance,
+                points: trackMarkers.map(p => ({ lat: p.lat, lng: p.lng, time: p.time, selfie: p.selfie }))
+            };
+            savedRoutes.push(route);
+            renderSavedRoutes();
+            nameInput.value = '';
+            setNotif('success', `💾 Rute "${name}" disimpan!`);
+        });
+
+        function loadSavedRoute(idx) {
+            const r = savedRoutes[idx];
+            if (!r || !r.points) return;
+
+            trackMarkers.forEach(p => map.removeLayer(p.marker));
+            trackMarkers = [];
+            if (trackPolyline) { map.removeLayer(trackPolyline);
+                trackPolyline = null; }
+            trackLatLngs = [];
+            totalDistance = r.distance || 0;
+
+            r.points.forEach(p => {
+                addTrackPoint(p.lat, p.lng, false, p.selfie || null);
+            });
+
+            if (trackLatLngs.length > 0) map.fitBounds(trackLatLngs, { padding: [30, 30] });
+            updateStats();
+            setNotif('info', `👁️ Menampilkan rute "${r.name}"`);
+        }
+
+        document.getElementById('exportBtn').addEventListener('click', function() {
+            if (savedRoutes.length === 0) { setNotif('error', '⚠️ Belum ada rute untuk diekspor'); return; }
+            const blob = new Blob([JSON.stringify(savedRoutes, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `runtrack-rute-${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            setNotif('success', '⬇️ File rute diunduh');
+        });
+
+        const importInput = document.getElementById('importInput');
+        document.getElementById('importBtn').addEventListener('click', function() { importInput.click(); });
+        importInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    const routes = Array.isArray(data) ? data : [data];
+                    routes.forEach(r => {
+                        if (r && r.name && Array.isArray(r.points)) savedRoutes.push(r);
+                    });
+                    renderSavedRoutes();
+                    setNotif('success', `📂 ${routes.length} rute berhasil diimpor`);
+                } catch (err) {
+                    setNotif('error', '❌ File tidak valid');
+                }
+            };
+            reader.readAsText(file);
+            importInput.value = '';
+        });
+
+        // ============================================================
+        // 12. AUTO-START
+        // ============================================================
+        setTimeout(() => map.invalidateSize(), 600);
+
+        if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: 'geolocation' })
+                .then(function(result) {
+                    if (result.state === 'granted') {
+                        setTimeout(activateGps, 500);
+                    } else if (result.state === 'denied') {
+                        updateGpsStatus('error', 'Izin ditolak!', 'Buka pengaturan browser');
+                    }
+                })
+                .catch(function() {});
+        }
+
+        renderSavedRoutes();
+
+        console.log('🏃 RunTrack Pro siap!');
+        console.log('📡 Tekan "Aktifkan GPS" untuk memulai.');
+    </script>
+
+</body>
+</html>
